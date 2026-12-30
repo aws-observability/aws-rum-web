@@ -5,6 +5,7 @@ import {
 } from '../../utils/common-utils';
 import { ResourceEvent } from '../../events/resource-event';
 import { PERFORMANCE_RESOURCE_EVENT_TYPE } from '../utils/constant';
+import { ResourceTraces, resourceTraces } from '../utils/resource-traces';
 import {
     defaultPerformancePluginConfig,
     PerformancePluginConfig
@@ -36,10 +37,7 @@ export class ResourcePlugin extends InternalPlugin {
             return;
         }
         this.enabled = true;
-        this.resourceObserver.observe({
-            type: RESOURCE,
-            buffered: true
-        });
+        this.observe();
     }
 
     disable(): void {
@@ -47,6 +45,7 @@ export class ResourcePlugin extends InternalPlugin {
             return;
         }
         this.enabled = false;
+        resourceTraces.delete(this.context);
         this.resourceObserver.disconnect();
     }
 
@@ -55,6 +54,7 @@ export class ResourcePlugin extends InternalPlugin {
     };
 
     recordPerformanceEntries = (list: PerformanceEntryList) => {
+        resourceTraces.get(this.context)?.discardDuplicates(list);
         list.forEach((event) => {
             if (event.entryType !== RESOURCE || this.config.ignore(event)) {
                 // ignore
@@ -78,13 +78,9 @@ export class ResourcePlugin extends InternalPlugin {
         });
     };
 
-    recordResourceEvent = ({
-        name,
-        startTime,
-        initiatorType,
-        duration,
-        transferSize
-    }: PerformanceResourceTiming): void => {
+    recordResourceEvent = (entry: PerformanceResourceTiming): void => {
+        const { name, startTime, initiatorType, duration, transferSize } =
+            entry;
         if (
             isPutRumEventsCall(name, this.context.config.endpointUrl.hostname)
         ) {
@@ -106,11 +102,20 @@ export class ResourcePlugin extends InternalPlugin {
             if (this.context.config.recordResourceUrl) {
                 eventData.targetUrl = name;
             }
+            resourceTraces.get(this.context)?.attach(entry, eventData);
             this.context.record(PERFORMANCE_RESOURCE_EVENT_TYPE, eventData);
         }
     };
 
     protected onload(): void {
+        this.observe();
+    }
+
+    private observe(): void {
+        const metric = this.config.serverTimingSegmentIdMetric;
+        if (metric) {
+            resourceTraces.set(this.context, new ResourceTraces(metric));
+        }
         // We need to set `buffered: true`, so the observer also records past
         // resource entries. However, there is a limited buffer size, so we may
         // not be able to collect all resource entries.
