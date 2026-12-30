@@ -28,6 +28,7 @@ import {
     isErrorPrimitive
 } from '../utils/js-error-utils';
 import { HttpEvent } from '../../events/http-event';
+import { resourceTraces } from '../utils/resource-traces';
 
 type Fetch = typeof fetch;
 
@@ -102,6 +103,7 @@ export class FetchPlugin extends MonkeyPatched<Window, 'fetch'> {
 
         if (this.isTraceIdHeaderEnabled(input)) {
             this.addXRayTraceIdHeader(input, init, argsArray, xRayTraceEvent);
+            resourceTraces.get(this.context)?.track('fetch', xRayTraceEvent);
         }
 
         return xRayTraceEvent;

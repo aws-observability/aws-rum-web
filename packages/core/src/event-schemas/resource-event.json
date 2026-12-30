@@ -9,6 +9,16 @@
             "type": "string",
             "description": "Schema version."
         },
+        "trace_id": {
+            "description": "X-Ray or W3C trace ID of the matching HTTP request.",
+            "type": "string",
+            "pattern": "^(1-[0-9a-f]{8}-[0-9a-f]{24}|[0-9a-f]{32})$"
+        },
+        "segment_id": {
+            "description": "ID of the HTTP request's X-Ray subsegment.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+        },
         "targetUrl": {
             "description": "Page URL",
             "type": "string"

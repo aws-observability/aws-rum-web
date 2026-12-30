@@ -21,6 +21,7 @@ import {
 import { XhrError } from '../../errors/XhrError';
 import { HTTP_EVENT_TYPE, XRAY_TRACE_EVENT_TYPE } from '../utils/constant';
 import { errorEventToJsErrorEvent } from '../utils/js-error-utils';
+import { resourceTraces } from '../utils/resource-traces';
 
 type XhrDetails = {
     method: string;
@@ -366,6 +367,9 @@ export class XhrPlugin extends MonkeyPatched<XMLHttpRequest, 'send' | 'open'> {
                                 )
                             );
                         }
+                        resourceTraces
+                            .get(self.context)
+                            ?.track('xmlhttprequest', xhrDetails.trace!);
                     }
                 }
                 return original.apply(this, arguments);

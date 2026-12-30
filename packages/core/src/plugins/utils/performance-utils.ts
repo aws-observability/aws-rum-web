@@ -8,6 +8,13 @@ export const defaultIgnore = (entry: PerformanceEntry) =>
         ));
 
 export type PerformancePluginConfig = {
+    /**
+     * Server-Timing metric whose description echoes the request's X-Ray
+     * Parent or W3C parent-id. For example, set this to 'segment' for
+     * Server-Timing: segment;desc="0123456789abcdef". Requires trace header
+     * injection and an ignore filter that permits fetch or XHR resources.
+     */
+    serverTimingSegmentIdMetric?: string;
     eventLimit: number;
     ignore: (event: PerformanceEntry) => any;
     recordAllTypes: ResourceType[];
